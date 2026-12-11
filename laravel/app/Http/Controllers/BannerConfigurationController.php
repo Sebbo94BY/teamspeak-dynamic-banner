@@ -29,7 +29,9 @@ use Throwable;
 
 class BannerConfigurationController extends Controller
 {
-    public function __construct(private readonly BannerRenderScope $renderScope) {}
+    public function __construct(private readonly BannerRenderScope $renderScope)
+    {
+    }
 
     /**
      * Display the edit view.
