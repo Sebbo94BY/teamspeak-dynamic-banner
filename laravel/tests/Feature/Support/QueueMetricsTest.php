@@ -36,7 +36,7 @@ class QueueMetricsTest extends TestCase
         $this->insertJob(['created_at' => now()->subMinute()->timestamp]);
         $this->insertJob(['reserved_at' => now()->subSeconds(30)->timestamp]);
         $this->insertJob(['available_at' => now()->addMinute()->timestamp]);
-        $this->insertJob(['reserved_at' => now()->subSeconds(100)->timestamp]);
+        $this->insertJob(['reserved_at' => now()->subSeconds(config('queue.connections.database.retry_after') + 10)->timestamp]);
 
         $metrics = (new QueueMetrics)->current('default');
 

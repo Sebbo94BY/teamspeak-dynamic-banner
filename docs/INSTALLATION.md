@@ -152,12 +152,17 @@ Configure the worker parallelism in the Laravel `.env` file:
 # One worker per available CPU core (default)
 QUEUE_WORKERS=auto
 
+# Must be longer than the longest job timeout
+QUEUE_RETRY_AFTER=180
+
 # Optional Matomo queue; one worker by default
 MATOMO_QUEUE_WORKERS=1
 ```
 
 After changing these values, refresh the cached configuration with
-`php artisan config:cache` before restarting the worker manager.
+`php artisan config:cache` before restarting the worker manager. Keep
+`QUEUE_RETRY_AFTER` longer than the longest job timeout so a slow job is not
+reserved by another worker while it is still running.
 
 1. Install the respective Supervisor package: `sudo apt-get install supervisor`
 2. Create a new Supervisor config file (e.g. `/etc/supervisor/conf.d/teamspeak-dynamic-banner.conf`) with the following content:

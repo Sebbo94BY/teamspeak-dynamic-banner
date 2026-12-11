@@ -16,7 +16,9 @@ There might be some breaking changes, which will affect your installation. Pleas
 The queue worker setup now supports configurable parallel processing through
 `QUEUE_WORKERS`. The default `QUEUE_WORKERS=auto` starts one worker per CPU
 core available to the application. Queue workers are separate PHP processes,
-not threads, so review memory usage before enabling a high worker count.
+not threads, so review memory usage before enabling a high worker count. The
+default `QUEUE_RETRY_AFTER=180` also leaves enough time for the slowest image
+processing job to finish before another worker may retry it.
 
 There is no database migration for this change. Existing worker commands keep
 working with one worker, but they do not use the new `QUEUE_WORKERS` setting.
@@ -37,8 +39,9 @@ When Matomo tracking is enabled, recreate its optional queue as well:
 docker compose --profile matomo up -d --build --force-recreate queue-matomo
 ```
 
-Set `QUEUE_WORKERS` or `MATOMO_QUEUE_WORKERS` in `laravel/.env`, then refresh
-the cached Laravel configuration before recreating the services:
+Set `QUEUE_WORKERS`, `QUEUE_RETRY_AFTER` or `MATOMO_QUEUE_WORKERS` in
+`laravel/.env`, then refresh the cached Laravel configuration before
+recreating the services:
 
 ```shell
 docker compose exec backend php artisan config:cache

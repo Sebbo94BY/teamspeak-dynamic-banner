@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
@@ -35,7 +36,10 @@ class DrawGridSystemOnTemplate implements ShouldQueue, ShouldBeUnique
      *
      * @var int
      */
-    public int $uniqueFor = 10;
+    public int $uniqueFor = 300;
+
+    /** Do not let a large image render get killed while writing its output. */
+    public int $timeout = 120;
 
     /**
      * The unique ID of the job.
@@ -43,6 +47,16 @@ class DrawGridSystemOnTemplate implements ShouldQueue, ShouldBeUnique
     public function uniqueId(): string
     {
         return $this->template->id;
+    }
+
+    /** Prevent duplicate renders from writing the same grid file concurrently. */
+    public function middleware(): array
+    {
+        return [
+            (new WithoutOverlapping('template:'.$this->template->id.':grid'))
+                ->releaseAfter(5)
+                ->expireAfter(180),
+        ];
     }
 
     /**
