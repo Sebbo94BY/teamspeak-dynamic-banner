@@ -11,6 +11,7 @@ use App\Models\Localization;
 use App\Models\Template;
 use App\Models\TwitchStreamer;
 use App\Models\User;
+use App\Support\BannerRenderScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class BannerConfigurationTest extends TestCase
 
     protected BannerTemplate $banner_template;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -63,6 +64,12 @@ class BannerConfigurationTest extends TestCase
         $response->assertViewIs('banner.configuration');
         $response->assertViewHas('banner_template');
         $response->assertViewHas('fonts');
+        $response->assertViewHas('render_scope_analysis', [
+            'scope' => BannerRenderScope::SHARED,
+            'variables' => [],
+            'has_variables' => false,
+        ]);
+        $response->assertSee(__('views/banner/configuration.render_scope_shared_label'));
     }
 
     /**
@@ -208,7 +215,7 @@ class BannerConfigurationTest extends TestCase
             'configuration' => [
                 'x_coordinate' => [$this->banner_template->template->width - 1],
                 'y_coordinate' => [$this->banner_template->template->height],
-                'text' => [fake()->text(32)],
+                'text' => ['Welcome %CLIENT_NICKNAME%'],
                 'font_id' => [Font::factory()->create()->id],
                 'font_size' => [fake()->numberBetween(1, $this->banner_template->template->height)],
                 'font_angle' => [fake()->numberBetween(0, 360)],
@@ -219,6 +226,10 @@ class BannerConfigurationTest extends TestCase
         $response->assertRedirectToRoute('banner.template.configuration.edit', ['banner_template_id' => $this->banner_template->id]);
         $response->assertSessionHas('banner_template');
         $response->assertSessionHas('error');
+        $this->assertDatabaseHas('banner_templates', [
+            'id' => $this->banner_template->id,
+            'render_scope' => BannerRenderScope::CLIENT,
+        ]);
     }
 
     /**
@@ -229,10 +240,16 @@ class BannerConfigurationTest extends TestCase
         $banner_configuration = BannerConfiguration::factory()
             ->for($this->banner_template)
             ->for(Font::factory()->create())
+            ->state(['text' => 'Welcome %CLIENT_NICKNAME%'])
             ->create();
+        $this->banner_template->update(['render_scope' => BannerRenderScope::CLIENT]);
 
         $response = $this->actingAs($this->user)->get(route('banner.template.configuration.delete', ['banner_configuration_id' => $banner_configuration->id]));
         $response->assertRedirectToRoute('banner.template.configuration.edit', ['banner_template_id' => $this->banner_template->id]);
         $response->assertSessionHas('error');
+        $this->assertDatabaseHas('banner_templates', [
+            'id' => $this->banner_template->id,
+            'render_scope' => BannerRenderScope::SHARED,
+        ]);
     }
 }

@@ -78,6 +78,17 @@ return [
     'text_configurations_accordion_headline' => 'Text Configurations',
 
     /**
+     * Render Scope
+     */
+    'render_scope_headline' => 'Rendering behavior',
+    'render_scope_shared_label' => 'Shared between clients',
+    'render_scope_shared_with_variables' => 'This banner can be reused across clients and should normally be regenerated about once per minute.',
+    'render_scope_shared_without_variables' => 'This banner can be reused across clients until the template or its configuration changes.',
+    'render_scope_client_label' => 'Client-specific',
+    'render_scope_client_description' => 'This banner must be rendered separately for every client request because it uses client-specific or unknown variables. Client identity is based on the client IP address.',
+    'render_scope_detected_variables' => 'Detected variables:',
+
+    /**
      * Form Validation
      */
     'form_validation_looks_good' => 'Looks good!',

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\TracksUpdatedBy;
+use App\Support\BannerRenderScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,7 @@ class BannerTemplate extends Model
         'twitch_streamer_id',
         'enabled',
         'last_rendered_at',
+        'render_scope',
     ];
 
     /**
@@ -86,5 +88,13 @@ class BannerTemplate extends Model
     public function configurations(): HasMany
     {
         return $this->hasMany(BannerConfiguration::class);
+    }
+
+    /**
+     * Determine whether this template needs a separate render per client.
+     */
+    public function isClientSpecific(): bool
+    {
+        return $this->render_scope === BannerRenderScope::CLIENT;
     }
 }
