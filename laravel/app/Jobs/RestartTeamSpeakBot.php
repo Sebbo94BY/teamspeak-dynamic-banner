@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 
 class RestartTeamSpeakBot implements ShouldQueue, ShouldBeUnique
@@ -31,6 +32,17 @@ class RestartTeamSpeakBot implements ShouldQueue, ShouldBeUnique
     public function uniqueId(): string
     {
         return (string) $this->instanceId;
+    }
+
+    /** Do not start or stop the same instance while another instance operation holds its lock. */
+    public function middleware(): array
+    {
+        return [
+            (new WithoutOverlapping('instance:'.$this->instanceId))
+                ->shared()
+                ->releaseAfter(5)
+                ->expireAfter(75),
+        ];
     }
 
     public function handle(TeamSpeakBotLauncher $launcher): void

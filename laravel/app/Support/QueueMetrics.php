@@ -67,7 +67,7 @@ class QueueMetrics
         }
 
         $now = now()->timestamp;
-        $retry_after = $queue_configuration['retry_after'] ?? 90;
+        $retry_after = $queue_configuration['retry_after'] ?? 75;
         $queue_jobs = DB::table($queue_configuration['table'])->where('queue', $queue);
         $ready_jobs = (clone $queue_jobs)->whereNull('reserved_at')->where('available_at', '<=', $now);
         $oldest_ready_job = (clone $ready_jobs)->orderBy('created_at')->first(['created_at']);

@@ -51,7 +51,7 @@ You should be also able to connect to the local TeamSpeak server test instance: 
 
 Get your Server Admin token using `docker compose logs teamspeak | grep "|token="`.
 
-The default Docker queue worker uses `queue:work` so that the system status page can monitor a persistent worker heartbeat. Restart the worker after changing PHP code:
+The default Docker queue service starts one `queue:work` process per configured worker slot so that CPU-heavy background jobs can run in parallel. `QUEUE_WORKERS=auto` (the default) uses one worker per CPU core available to the container. Restart the worker after changing PHP code or `QUEUE_WORKERS`:
 
 ```shell
 docker compose restart queue
@@ -61,6 +61,21 @@ If the optional Matomo worker is running, restart it as well:
 
 ```shell
 docker compose --profile matomo restart queue-matomo
+```
+
+The **Administration** > **System Status** page shows the configured worker
+target, active workers and available CPU cores. Queue workers are separate PHP
+processes, not threads. Set an explicit `QUEUE_WORKERS` value in
+`laravel/.env` when other services should retain CPU capacity; the optional
+Matomo queue can be adjusted with `MATOMO_QUEUE_WORKERS` and defaults to one
+worker.
+
+After changing these values in a cached installation, refresh the Laravel
+configuration before restarting the workers:
+
+```shell
+docker compose exec backend php artisan config:clear
+docker compose restart queue
 ```
 
 

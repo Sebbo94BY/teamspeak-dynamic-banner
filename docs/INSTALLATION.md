@@ -146,6 +146,26 @@ The scheduler from the previous section must run every minute for this history t
 
 For the queue, you probably want to set up Supervisor, which automatically monitors your queue processes and restarts them, if necessary.
 
+Configure the worker parallelism in the Laravel `.env` file:
+
+```dotenv
+# One worker per available CPU core (default)
+QUEUE_WORKERS=auto
+
+# Must be longer than the longest job timeout (55 seconds)
+QUEUE_RETRY_AFTER=75
+
+# Optional Matomo queue; one worker by default
+MATOMO_QUEUE_WORKERS=1
+```
+
+After changing these values, refresh the cached configuration with
+`php artisan config:cache` before restarting the worker manager. Keep
+`QUEUE_RETRY_AFTER` longer than the longest job timeout so a slow job is not
+reserved by another worker while it is still running. Image-related jobs have
+a 55-second execution deadline to keep them within the expected 60-second
+client refresh interval.
+
 1. Install the respective Supervisor package: `sudo apt-get install supervisor`
 2. Create a new Supervisor config file (e.g. `/etc/supervisor/conf.d/teamspeak-dynamic-banner.conf`) with the following content:
 
@@ -153,15 +173,15 @@ For the queue, you probably want to set up Supervisor, which automatically monit
     [program:teamspeak-dynamic-banner-worker]
     process_name=%(program_name)s_%(process_num)02d
     directory=/var/www/teamspeak-dynamic-banner/laravel
-    command=/usr/bin/php artisan queue:work --queue default --timeout 10 --sleep=3 --tries=3 --max-time=3600
+    command=/var/www/teamspeak-dynamic-banner/docker/scripts/run-queue-workers.sh default --timeout=10 --sleep=3 --tries=3 --max-time=3600
     autostart=true
     autorestart=true
     stopasgroup=true
     killasgroup=true
     user=www-data
-    # Start with two workers. Increase this value only when background tasks
-    # regularly wait for more than five minutes and the server has capacity.
-    numprocs=2
+    # The manager starts the number of workers configured by QUEUE_WORKERS.
+    # Keep one manager process here; QUEUE_WORKERS=auto uses all available cores.
+    numprocs=1
     redirect_stderr=true
     stdout_logfile=/var/www/teamspeak-dynamic-banner/laravel/storage/logs/worker.log
     stopwaitsecs=3600
@@ -170,7 +190,7 @@ For the queue, you probably want to set up Supervisor, which automatically monit
     [program:teamspeak-dynamic-banner-matomo-worker]
     process_name=%(program_name)s_%(process_num)02d
     directory=/var/www/teamspeak-dynamic-banner/laravel
-    command=/usr/bin/php artisan queue:work --queue matomo --timeout 10 --sleep=3 --tries=1 --max-time=3600
+    command=/var/www/teamspeak-dynamic-banner/docker/scripts/run-queue-workers.sh matomo --timeout=10 --sleep=3 --tries=1 --max-time=3600
     autostart=true
     autorestart=true
     stopasgroup=true
@@ -189,7 +209,7 @@ For the queue, you probably want to set up Supervisor, which automatically monit
 7. When `MATOMO_ENABLED=true`, also start the Matomo worker: `sudo supervisorctl start teamspeak-dynamic-banner-matomo-worker:*`
 8. Ensure, that the workers are running: `supervisorctl status`
 
-There is no universally correct number of workers: it depends on job duration and available server capacity. Start with two workers and check **Administration > System Status > Background tasks** after normal use. If the oldest task regularly waits for more than five minutes, first make sure the workers are running, then increase `numprocs` one step at a time and reload the Supervisor configuration.
+There is no universally correct number of workers: it depends on job duration and available server capacity. The default `QUEUE_WORKERS=auto` starts one worker per available CPU core; set an explicit positive value in `.env` to reserve capacity for other services. Check **Administration > System Status > Background tasks** after normal use. If the oldest task regularly waits for more than five minutes, first make sure the workers are running, then increase `QUEUE_WORKERS` one step at a time and reload the Supervisor configuration.
 
 The System Status page detects active workers through a Redis heartbeat. After updating to a version with this feature, restart the workers once so that they load the new code. A worker that has not reported for 90 seconds is shown as inactive for its queue.
 

@@ -70,7 +70,7 @@ services:
     working_dir: /var/www/
     volumes:
       - ./laravel/:/var/www
-    command: php artisan queue:work --queue=default --timeout=10 --tries=1 --sleep=3 --no-interaction -vvv
+    command: /tmp/run-queue-workers.sh default --timeout=10 --tries=1 --sleep=3
 
   queue-matomo:
     profiles:
@@ -89,7 +89,7 @@ services:
     working_dir: /var/www/
     volumes:
       - ./laravel/:/var/www
-    command: php artisan queue:work --queue=matomo --timeout=10 --tries=1 --sleep=3 --no-interaction -vvv
+    command: /tmp/run-queue-workers.sh matomo --timeout=10 --tries=1 --sleep=3
 
   cache:
     image: redis:7.0.12

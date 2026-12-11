@@ -11,6 +11,65 @@ There might be some breaking changes, which will affect your installation. Pleas
 
 > **Laravel 13 upgrade:** Session data is serialized as JSON. Existing sessions from earlier releases are invalidated, so all users, including administrators, must sign in again after the update.
 
+## Queue worker parallelism
+
+The queue worker setup now supports configurable parallel processing through
+`QUEUE_WORKERS`. The default `QUEUE_WORKERS=auto` starts one worker per CPU
+core available to the application. Queue workers are separate PHP processes,
+not threads, so review memory usage before enabling a high worker count. The
+default `QUEUE_RETRY_AFTER=75` leaves enough time for the 55-second image
+processing deadline to finish before another worker may retry it, while
+keeping failed work from remaining reserved for several minutes.
+
+There is no database migration for this change. Existing worker commands keep
+working with one worker, but they do not use the new `QUEUE_WORKERS` setting.
+To enable the configured parallelism, update the process manager as follows.
+
+### Docker Compose
+
+Rebuild the application image and recreate the queue service so that the new
+worker manager script and Compose command are loaded:
+
+```shell
+docker compose up -d --build --force-recreate queue
+```
+
+When Matomo tracking is enabled, recreate its optional queue as well:
+
+```shell
+docker compose --profile matomo up -d --build --force-recreate queue-matomo
+```
+
+Set `QUEUE_WORKERS`, `QUEUE_RETRY_AFTER` or `MATOMO_QUEUE_WORKERS` in
+`laravel/.env`, then refresh the cached Laravel configuration before
+recreating the services:
+
+```shell
+docker compose exec backend php artisan config:cache
+```
+
+### Supervisor
+
+Replace a direct `php artisan queue:work ...` command with
+`docker/scripts/run-queue-workers.sh default ...` and set Supervisor's
+`numprocs=1`. The script is the single Supervisor-managed process and starts
+the configured number of queue workers itself. Apply the same change to the
+Matomo worker with the `matomo` argument when applicable. Then run:
+
+```shell
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl restart teamspeak-dynamic-banner-worker:*
+```
+
+### systemd or another process manager
+
+If the installation starts `php artisan queue:work` directly, change its
+`ExecStart` or equivalent command to
+`docker/scripts/run-queue-workers.sh default ...`. Configure the service to
+stop the complete process group so that all child workers are stopped during
+an update, then reload the service definition and restart the worker manager.
+
 
 ## Actual Update
 
