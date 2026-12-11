@@ -69,6 +69,17 @@ class AdministrationSystemstatusTest extends TestCase
     }
 
     /**
+     * The queue status shows the configured parallel worker capacity.
+     */
+    public function test_queue_status_displays_parallel_worker_capacity(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('administration.systemstatus'));
+
+        $response->assertSee(__('views/inc/system/systemstatus.accordion_section_queue_health_worker_capacity'));
+        $response->assertSee(__('views/inc/system/systemstatus.accordion_section_queue_health_worker_capacity_required_value'));
+    }
+
+    /**
      * A task that has waited over five minutes needs a concrete next step.
      */
     public function test_queue_status_warns_about_an_old_waiting_task(): void

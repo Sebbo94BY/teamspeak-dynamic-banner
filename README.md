@@ -127,6 +127,10 @@ After configuring it, don't forget to cache your configuration: `php artisan con
 * 1 CPU Core
 * 256 MB Memory
 
+Background queue processing uses separate PHP worker processes. By default,
+`QUEUE_WORKERS=auto` starts one worker per available CPU core; set an explicit
+value in `laravel/.env` when CPU capacity is shared with other services.
+
 ### Software
 
 * Web server (e.g. apache, nginx)

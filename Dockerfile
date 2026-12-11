@@ -44,7 +44,8 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Copy helper script and make it executeable
 COPY ./docker/scripts/prepare-docker-setup.sh /tmp/
-RUN chmod +x /tmp/prepare-docker-setup.sh
+COPY ./docker/scripts/run-queue-workers.sh /tmp/
+RUN chmod +x /tmp/prepare-docker-setup.sh /tmp/run-queue-workers.sh
 
 # Grant www-data permissions on Laravel installation
 RUN chown -R www-data:www-data /var/www/

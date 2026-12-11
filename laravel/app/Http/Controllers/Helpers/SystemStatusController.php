@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Helpers;
 
 use App\Http\Controllers\Controller;
 use App\Models\QueueMetricSnapshot;
+use App\Support\QueueWorkerConfiguration;
 use App\Support\QueueWorkerHeartbeat;
 use Exception;
 use Illuminate\Foundation\Application;
@@ -242,6 +243,10 @@ class SystemStatusController extends Controller
         $requirements = [];
 
         $active_workers = app(QueueWorkerHeartbeat::class)->active_workers($queue_name);
+        $worker_configuration = app(QueueWorkerConfiguration::class);
+        $available_cpu_cores = $worker_configuration->available_cpu_cores();
+        $configured_workers = $worker_configuration->configured_workers($queue_name);
+        $configured_worker_count = $worker_configuration->worker_count($queue_name);
         $requirements['WORKERS']['name'] = __('views/inc/system/systemstatus.accordion_section_queue_health_workers');
         $requirements['WORKERS']['current_value'] = is_null($active_workers)
             ? __('views/inc/system/systemstatus.accordion_section_queue_health_workers_unavailable')
@@ -254,6 +259,16 @@ class SystemStatusController extends Controller
         $requirements['WORKERS']['severity'] = is_null($active_workers)
             ? SystemStatusSeverity::Info
             : ($active_workers > 0 ? SystemStatusSeverity::Success : SystemStatusSeverity::Warning);
+
+        $requirements['CAPACITY']['name'] = __('views/inc/system/systemstatus.accordion_section_queue_health_worker_capacity');
+        $requirements['CAPACITY']['current_value'] = __('views/inc/system/systemstatus.accordion_section_queue_health_worker_capacity_current_value', [
+            'active' => is_null($active_workers) ? __('views/inc/system/systemstatus.accordion_section_queue_health_workers_unavailable') : $active_workers,
+            'target' => $configured_worker_count,
+            'configured' => $configured_workers,
+            'cores' => $available_cpu_cores,
+        ]);
+        $requirements['CAPACITY']['required_value'] = __('views/inc/system/systemstatus.accordion_section_queue_health_worker_capacity_required_value');
+        $requirements['CAPACITY']['severity'] = SystemStatusSeverity::Info;
 
         $recent_throughput = $this->recent_queue_throughput($queue_name);
         $requirements['THROUGHPUT']['name'] = __('views/inc/system/systemstatus.accordion_section_queue_health_throughput');
@@ -349,7 +364,7 @@ class SystemStatusController extends Controller
         $requirements['RECOMMENDATION']['required_value'] = __('views/inc/system/systemstatus.accordion_section_queue_health_recommendation_required_value');
         $requirements['RECOMMENDATION']['severity'] = ($requirements['READY']['current_value'] > 0 && $oldest_job_age > $maximum_wait_seconds) ? SystemStatusSeverity::Warning : SystemStatusSeverity::Info;
 
-        $priority = ['WORKERS' => 0, 'RECOMMENDATION' => 1];
+        $priority = ['WORKERS' => 0, 'CAPACITY' => 1, 'RECOMMENDATION' => 2];
         uksort($requirements, fn (string $left, string $right) => ($priority[$left] ?? 2) <=> ($priority[$right] ?? 2));
 
         return $requirements;
