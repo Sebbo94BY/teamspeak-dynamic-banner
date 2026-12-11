@@ -38,8 +38,8 @@ class DrawGridSystemOnTemplate implements ShouldQueue, ShouldBeUnique
      */
     public int $uniqueFor = 300;
 
-    /** Do not let a large image render get killed while writing its output. */
-    public int $timeout = 120;
+    /** Leave a small response buffer before the 60-second client refresh interval. */
+    public int $timeout = 55;
 
     /**
      * The unique ID of the job.
@@ -55,7 +55,7 @@ class DrawGridSystemOnTemplate implements ShouldQueue, ShouldBeUnique
         return [
             (new WithoutOverlapping('template:'.$this->template->id.':grid'))
                 ->releaseAfter(5)
-                ->expireAfter(180),
+                ->expireAfter(75),
         ];
     }
 

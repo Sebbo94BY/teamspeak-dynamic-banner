@@ -20,11 +20,11 @@ class QueueConcurrencyTest extends TestCase
         $middleware = $job->middleware();
 
         $this->assertSame(300, $job->uniqueFor);
-        $this->assertSame(120, $job->timeout);
+        $this->assertSame(55, $job->timeout);
         $this->assertCount(1, $middleware);
         $this->assertInstanceOf(WithoutOverlapping::class, $middleware[0]);
         $this->assertSame('template:42:grid', $middleware[0]->key);
-        $this->assertSame(180, $middleware[0]->expiresAfter);
+        $this->assertSame(75, $middleware[0]->expiresAfter);
     }
 
     public function test_health_and_restart_operations_share_the_instance_lock(): void
@@ -36,7 +36,7 @@ class QueueConcurrencyTest extends TestCase
         $this->assertSame($health_middleware->key, $restart_middleware->key);
         $this->assertTrue($health_middleware->shareKey);
         $this->assertTrue($restart_middleware->shareKey);
-        $this->assertSame(120, $health_middleware->expiresAfter);
-        $this->assertSame(120, $restart_middleware->expiresAfter);
+        $this->assertSame(75, $health_middleware->expiresAfter);
+        $this->assertSame(75, $restart_middleware->expiresAfter);
     }
 }

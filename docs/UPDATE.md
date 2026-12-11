@@ -17,8 +17,9 @@ The queue worker setup now supports configurable parallel processing through
 `QUEUE_WORKERS`. The default `QUEUE_WORKERS=auto` starts one worker per CPU
 core available to the application. Queue workers are separate PHP processes,
 not threads, so review memory usage before enabling a high worker count. The
-default `QUEUE_RETRY_AFTER=180` also leaves enough time for the slowest image
-processing job to finish before another worker may retry it.
+default `QUEUE_RETRY_AFTER=75` leaves enough time for the 55-second image
+processing deadline to finish before another worker may retry it, while
+keeping failed work from remaining reserved for several minutes.
 
 There is no database migration for this change. Existing worker commands keep
 working with one worker, but they do not use the new `QUEUE_WORKERS` setting.

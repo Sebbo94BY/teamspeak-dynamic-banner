@@ -296,7 +296,7 @@ class SystemStatusController extends Controller
         }
 
         $now = now()->timestamp;
-        $retry_after = $queue_configuration['retry_after'] ?? 90;
+        $retry_after = $queue_configuration['retry_after'] ?? 75;
         $queue_jobs = DB::table($queue_configuration['table'])->where('queue', $queue_name);
         $ready_jobs = (clone $queue_jobs)
             ->whereNull('reserved_at')

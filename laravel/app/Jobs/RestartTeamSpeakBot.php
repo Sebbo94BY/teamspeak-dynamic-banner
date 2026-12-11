@@ -41,7 +41,7 @@ class RestartTeamSpeakBot implements ShouldQueue, ShouldBeUnique
             (new WithoutOverlapping('instance:'.$this->instanceId))
                 ->shared()
                 ->releaseAfter(5)
-                ->expireAfter(120),
+                ->expireAfter(75),
         ];
     }
 
