@@ -43,6 +43,10 @@ exit
 
 The application should be now accessible via http://localhost/.
 
+The Nginx frontend resolves the Docker `backend` service dynamically. Rebuilding
+or recreating the backend container therefore does not require a frontend
+restart; the service address is refreshed automatically.
+
 You should be also able to connect to the local TeamSpeak server test instance: [ts3server://localhost](ts3server://localhost)
 
 Get your Server Admin token using `docker compose logs teamspeak | grep "|token="`.
