@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y \
     ffmpeg \
     libonig-dev \
     libxml2-dev \
+    libsqlite3-dev \
     libssh2-1-dev \
     libssh2-1 \
     zip \
@@ -29,8 +30,9 @@ RUN apt-get update && apt-get install -y \
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg
-RUN docker-php-ext-install pdo_mysql pdo_sqlite mbstring exif pcntl bcmath curl -j$(nproc) gd opcache
+RUN docker-php-ext-install -j$(nproc) pdo_mysql pdo_sqlite mbstring exif pcntl bcmath curl
+RUN docker-php-ext-configure gd --with-freetype=/usr/include/freetype2 --with-jpeg=/usr/include \
+    && docker-php-ext-install -j$(nproc) gd
 RUN pecl install redis ssh2-1.4 xdebug
 RUN docker-php-ext-enable redis ssh2 gd xdebug
 
