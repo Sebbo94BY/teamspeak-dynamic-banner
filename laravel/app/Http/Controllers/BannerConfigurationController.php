@@ -13,6 +13,7 @@ use App\Models\BannerTemplate;
 use App\Models\Font;
 use App\Models\TwitchApi;
 use App\Models\TwitchStreamer;
+use App\Support\BannerRenderScope;
 use App\Support\BannerVariables;
 use Carbon\Carbon;
 use Exception;
@@ -28,6 +29,8 @@ use Throwable;
 
 class BannerConfigurationController extends Controller
 {
+    public function __construct(private readonly BannerRenderScope $renderScope) {}
+
     /**
      * Display the edit view.
      */
@@ -46,6 +49,7 @@ class BannerConfigurationController extends Controller
             'twitch_streamer' => TwitchStreamer::all(),
             'twitch_streamer_variables' => $banner_variable_helper->get_twitch_streamer_information_from_database($banner_template->twitch_streamer),
             'preview_variables' => $this->getPreviewVariables($banner_template, $request->ip()),
+            'render_scope_analysis' => $this->renderScope->analyze($banner_template->configurations->pluck('text')),
         ]);
     }
 
@@ -93,7 +97,7 @@ class BannerConfigurationController extends Controller
             $variables = array_merge($variables, Redis::hgetall('instance_'.$banner_template->banner->instance->id.'_datetime'));
             $variables = array_merge($variables, Redis::hgetall('instance_'.$banner_template->banner->instance->id.'_servergrouplist'));
             $variables = array_merge($variables, Redis::hgetall('instance_'.$banner_template->banner->instance->id.'_virtualserver_info'));
-        } catch (RedisException | PredisException) {
+        } catch (RedisException|PredisException) {
             // The editor remains usable when no cached TeamSpeak data is available.
         }
 
@@ -124,6 +128,7 @@ class BannerConfigurationController extends Controller
     public function upsert(BannerConfigurationUpsertRequest $request): View|RedirectResponse
     {
         $banner_template = BannerTemplate::find($request->banner_template_id);
+        $validatedConfiguration = $request->validated('configuration');
         $banner_template->name = $request->name;
         $banner_template->redirect_url = $request->redirect_url;
         $banner_template->enable_at = (is_null($request->enable_at)) ? null : Carbon::parse($request->enable_at, $request->header('X-Timezone'))->setTimezone(config('app.timezone'));
@@ -131,6 +136,7 @@ class BannerConfigurationController extends Controller
         $banner_template->time_based_enable_at = (is_null($request->time_based_enable_at)) ? null : Carbon::parse($request->time_based_enable_at, $request->header('X-Timezone'))->setTimezone(config('app.timezone'));
         $banner_template->time_based_disable_at = (is_null($request->time_based_disable_at)) ? null : Carbon::parse($request->time_based_disable_at, $request->header('X-Timezone'))->setTimezone(config('app.timezone'));
         $banner_template->twitch_streamer_id = (is_null($request->twitch_streamer_id)) ? null : $request->twitch_streamer_id;
+        $banner_template->render_scope = $this->renderScope->determine($validatedConfiguration['text']);
 
         if (! $banner_template->save()) {
             return Redirect::route('banner.template.configuration.edit', ['banner_id' => $banner_template->banner_id, 'template_id' => $banner_template->template_id])
@@ -144,22 +150,22 @@ class BannerConfigurationController extends Controller
 
         $banner_configurations = [];
 
-        for ($i = 0; $i < count($request->validated('configuration')['text']); $i++) {
+        for ($i = 0; $i < count($validatedConfiguration['text']); $i++) {
             if (isset($configuration)) {
                 unset($configuration);
             }
 
-            $configuration['id'] = isset($request->validated('configuration')['banner_configuration_id'][$i]) ? $request->validated('configuration')['banner_configuration_id'][$i] : null;
+            $configuration['id'] = isset($validatedConfiguration['banner_configuration_id'][$i]) ? $validatedConfiguration['banner_configuration_id'][$i] : null;
             $configuration['banner_template_id'] = $request->validated('banner_template_id');
-            $configuration['internal_field_label'] = $request->validated('configuration')['internal_field_label'][$i] ?? null;
-            $configuration['x_coordinate'] = $request->validated('configuration')['x_coordinate'][$i];
-            $configuration['text_alignment'] = $request->validated('configuration')['text_alignment'][$i] ?? 'left';
-            $configuration['y_coordinate'] = $request->validated('configuration')['y_coordinate'][$i];
-            $configuration['text'] = $request->validated('configuration')['text'][$i];
-            $configuration['font_id'] = $request->validated('configuration')['font_id'][$i];
-            $configuration['font_size'] = $request->validated('configuration')['font_size'][$i];
-            $configuration['font_angle'] = $request->validated('configuration')['font_angle'][$i];
-            $configuration['font_color_in_hexadecimal'] = $request->validated('configuration')['font_color_in_hexadecimal'][$i];
+            $configuration['internal_field_label'] = $validatedConfiguration['internal_field_label'][$i] ?? null;
+            $configuration['x_coordinate'] = $validatedConfiguration['x_coordinate'][$i];
+            $configuration['text_alignment'] = $validatedConfiguration['text_alignment'][$i] ?? 'left';
+            $configuration['y_coordinate'] = $validatedConfiguration['y_coordinate'][$i];
+            $configuration['text'] = $validatedConfiguration['text'][$i];
+            $configuration['font_id'] = $validatedConfiguration['font_id'][$i];
+            $configuration['font_size'] = $validatedConfiguration['font_size'][$i];
+            $configuration['font_angle'] = $validatedConfiguration['font_angle'][$i];
+            $configuration['font_color_in_hexadecimal'] = $validatedConfiguration['font_color_in_hexadecimal'][$i];
 
             $banner_configurations[] = $configuration;
         }
@@ -185,7 +191,7 @@ class BannerConfigurationController extends Controller
                 ]);
         }
 
-        $draw_text_on_template_helper = new DrawTextOnTemplateController();
+        $draw_text_on_template_helper = new DrawTextOnTemplateController;
 
         try {
             $draw_text_on_template_helper->draw_text_to_image($banner_template, true, false, $request->ip());
@@ -220,22 +226,26 @@ class BannerConfigurationController extends Controller
             ]);
         }
 
-        $draw_text_on_template_helper = new DrawTextOnTemplateController();
+        $banner_template = BannerTemplate::with('configurations')->findOrFail($banner_configuration->banner_template_id);
+        $banner_template->render_scope = $this->renderScope->determine($banner_template->configurations->pluck('text'));
+        $banner_template->save();
+
+        $draw_text_on_template_helper = new DrawTextOnTemplateController;
 
         try {
-            $draw_text_on_template_helper->draw_text_to_image($banner_configuration->bannerTemplate, true, false, $request->ip());
+            $draw_text_on_template_helper->draw_text_to_image($banner_template, true, false, $request->ip());
         } catch (Exception $exception) {
-            return Redirect::route('banner.template.configuration.edit', ['banner_template_id' => $banner_configuration->bannerTemplate->id])
+            return Redirect::route('banner.template.configuration.edit', ['banner_template_id' => $banner_template->id])
                 ->with([
-                    'banner_template' => $banner_configuration->bannerTemplate,
+                    'banner_template' => $banner_template,
                     'error' => 'banner-template-draw-text-to-image-error',
                     'message' => "Failed to draw the text to the template: $exception",
                 ]);
         }
 
-        return Redirect::route('banner.template.configuration.edit', ['banner_template_id' => $banner_configuration->bannerTemplate->id])
+        return Redirect::route('banner.template.configuration.edit', ['banner_template_id' => $banner_template->id])
             ->with([
-                'banner_template' => $banner_configuration->bannerTemplate,
+                'banner_template' => $banner_template,
                 'success' => 'banner-configuration-delete-successful',
                 'message' => 'Successfully deleted the banner configuration.',
             ]);

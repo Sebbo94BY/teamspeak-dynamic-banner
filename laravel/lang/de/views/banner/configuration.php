@@ -78,6 +78,17 @@ return [
     'text_configurations_accordion_headline' => 'Text Konfigurationen',
 
     /**
+     * Render Scope
+     */
+    'render_scope_headline' => 'Verhalten bei der Bildgenerierung',
+    'render_scope_shared_label' => 'Für alle Clients gemeinsam',
+    'render_scope_shared_with_variables' => 'Dieser Banner kann für mehrere Clients wiederverwendet werden und wird normalerweise etwa einmal pro Minute neu generiert.',
+    'render_scope_shared_without_variables' => 'Dieser Banner kann für alle Clients wiederverwendet werden, bis sich die Vorlage oder ihre Konfiguration ändert.',
+    'render_scope_client_label' => 'Client-spezifisch',
+    'render_scope_client_description' => 'Dieser Banner muss für jede Client-Anfrage separat generiert werden, da er Client-spezifische oder unbekannte Variablen verwendet. Der Client wird anhand seiner IP-Adresse identifiziert.',
+    'render_scope_detected_variables' => 'Erkannte Variablen:',
+
+    /**
      * Form Validation
      */
     'form_validation_looks_good' => 'Sieht gut aus!',

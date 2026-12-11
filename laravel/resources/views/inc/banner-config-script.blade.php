@@ -6,6 +6,10 @@
         const previews = [];
         const loadedFonts = new Set();
         let activeRow = null;
+        const renderScopeStatus = document.getElementById('render-scope-status');
+        const sharedVariablePrefixes = renderScopeStatus
+            ? JSON.parse(renderScopeStatus.dataset.sharedVariablePrefixes || '[]')
+            : [];
 
         $('.live-preview').each(function () {
             const canvas = this;
@@ -26,6 +30,44 @@
 
         function inputInRow($row, name) {
             return $row.find('[name="configuration[' + name + '][]"]');
+        }
+
+        function updateRenderScopeStatus() {
+            if (!renderScopeStatus) return;
+
+            const variables = new Set();
+            visibleRows().each(function () {
+                const text = String(inputInRow($(this), 'text').val() || '');
+                text.replace(/%([A-Z0-9_?]+)%/gi, function (match, variable) {
+                    variables.add(variable.toUpperCase());
+                    return match;
+                });
+            });
+
+            const sortedVariables = Array.from(variables).sort();
+            const isClientSpecific = sortedVariables.some(variable => !sharedVariablePrefixes.some(prefix => variable.startsWith(prefix)));
+            const hasVariables = sortedVariables.length > 0;
+            const label = document.getElementById('render-scope-label');
+            const description = document.getElementById('render-scope-description');
+            const variableContainer = document.getElementById('render-scope-variables');
+            const variableList = document.getElementById('render-scope-variable-list');
+
+            renderScopeStatus.classList.toggle('alert-warning', isClientSpecific);
+            renderScopeStatus.classList.toggle('alert-info', !isClientSpecific);
+            label.textContent = isClientSpecific
+                ? renderScopeStatus.dataset.clientLabel
+                : renderScopeStatus.dataset.sharedLabel;
+            description.textContent = isClientSpecific
+                ? renderScopeStatus.dataset.clientDescription
+                : (hasVariables ? renderScopeStatus.dataset.sharedWithVariables : renderScopeStatus.dataset.sharedWithoutVariables);
+            variableContainer.classList.toggle('d-none', !hasVariables);
+            variableList.replaceChildren();
+            sortedVariables.forEach(function (variable) {
+                const code = document.createElement('code');
+                code.className = 'me-1';
+                code.textContent = '%' + variable + '%';
+                variableList.appendChild(code);
+            });
         }
 
         function selectActiveRow($row) {
@@ -221,7 +263,10 @@
         $form.on('focusin click', '.banner-config-row :input', function () {
             selectActiveRow($(this).closest('.banner-config-row'));
         });
-        $form.on('input change', '.banner-config-row :input', redrawPreview);
+        $form.on('input change', '.banner-config-row :input', function () {
+            redrawPreview();
+            updateRenderScopeStatus();
+        });
 
         previews.forEach(function ({ canvas }) {
             canvas.addEventListener('click', function (event) {
@@ -260,6 +305,7 @@
                 selectActiveRow($clone);
             }
             redrawPreview();
+            updateRenderScopeStatus();
         });
 
         $(document).on('click', '#remove-config-row', function () {
@@ -267,6 +313,7 @@
             if (activeRow && activeRow.is($row)) activeRow = null;
             $row.remove();
             redrawPreview();
+            updateRenderScopeStatus();
         });
 
         function convertInputIdToSnakeCaseInputName(inputIdValue) {
@@ -275,6 +322,7 @@
         }
 
         selectActiveRow(visibleRows().first());
+        updateRenderScopeStatus();
         refreshPreviewVariables();
         window.addEventListener('focus', refreshPreviewVariables);
         window.setInterval(refreshPreviewVariables, 15000);

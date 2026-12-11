@@ -69,6 +69,33 @@
         <form id="template-configuration" method="POST" action="{{ route('banner.template.configuration.upsert', ['banner_template_id' => $banner_template->id]) }}" class="row g-3 needs-validation" novalidate>
             @method('patch')
             @csrf
+            @php
+                $renderScopeIsClientSpecific = $render_scope_analysis['scope'] === \App\Support\BannerRenderScope::CLIENT;
+            @endphp
+            <div
+                id="render-scope-status"
+                class="alert {{ $renderScopeIsClientSpecific ? 'alert-warning' : 'alert-info' }} mb-0"
+                role="status"
+                aria-live="polite"
+                data-shared-label="{{ __('views/banner/configuration.render_scope_shared_label') }}"
+                data-shared-with-variables="{{ __('views/banner/configuration.render_scope_shared_with_variables') }}"
+                data-shared-without-variables="{{ __('views/banner/configuration.render_scope_shared_without_variables') }}"
+                data-client-label="{{ __('views/banner/configuration.render_scope_client_label') }}"
+                data-client-description="{{ __('views/banner/configuration.render_scope_client_description') }}"
+                data-detected-variables="{{ __('views/banner/configuration.render_scope_detected_variables') }}"
+                data-shared-variable-prefixes='@json(\App\Support\BannerRenderScope::sharedVariablePrefixes())'
+            >
+                <p class="fw-bold mb-1">{{ __('views/banner/configuration.render_scope_headline') }}: <span id="render-scope-label">{{ $renderScopeIsClientSpecific ? __('views/banner/configuration.render_scope_client_label') : __('views/banner/configuration.render_scope_shared_label') }}</span></p>
+                <p id="render-scope-description" class="mb-1">{{ $renderScopeIsClientSpecific ? __('views/banner/configuration.render_scope_client_description') : ($render_scope_analysis['has_variables'] ? __('views/banner/configuration.render_scope_shared_with_variables') : __('views/banner/configuration.render_scope_shared_without_variables')) }}</p>
+                <div id="render-scope-variables" class="{{ $render_scope_analysis['has_variables'] ? '' : 'd-none' }}">
+                    <span>{{ __('views/banner/configuration.render_scope_detected_variables') }}</span>
+                    <span id="render-scope-variable-list">
+                        @foreach($render_scope_analysis['variables'] as $variable)
+                            <code class="me-1">%{{ $variable }}%</code>
+                        @endforeach
+                    </span>
+                </div>
+            </div>
             <div class="col-lg-12">
                 <div class="accordion">
                     <div class="accordion-item">
