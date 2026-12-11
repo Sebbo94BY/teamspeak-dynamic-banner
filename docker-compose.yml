@@ -27,6 +27,9 @@ services:
     image: debian:bookworm-slim
     container_name: application-backend
     environment: *laravel-environment
+    # The Laravel tree is bind-mounted from the host. Root keeps generated
+    # uploads writable regardless of the host user's numeric UID/GID.
+    user: "0:0"
     depends_on:
       - database
       - cache
@@ -42,6 +45,7 @@ services:
     image: debian:bookworm-slim
     container_name: application-schedule
     environment: *laravel-environment
+    user: "0:0"
     depends_on:
       - database
       - cache
@@ -58,6 +62,7 @@ services:
     image: debian:bookworm-slim
     container_name: application-queue
     environment: *laravel-environment
+    user: "0:0"
     depends_on:
       - database
       - cache
@@ -76,6 +81,7 @@ services:
     image: debian:bookworm-slim
     container_name: application-queue-matomo
     environment: *laravel-environment
+    user: "0:0"
     depends_on:
       - database
       - cache

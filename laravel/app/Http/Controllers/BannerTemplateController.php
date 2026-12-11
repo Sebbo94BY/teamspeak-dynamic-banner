@@ -8,12 +8,15 @@ use App\Http\Requests\BannerTemplateEditRequest;
 use App\Http\Requests\BannerTemplateEnableRequest;
 use App\Http\Requests\BannerTemplateRemoveRequest;
 use App\Jobs\CloneOriginalTemplate;
+use App\Jobs\DrawGridSystemOnTemplate;
 use App\Models\Banner;
 use App\Models\BannerTemplate;
 use App\Models\Template;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Throwable;
 
 class BannerTemplateController extends Controller
 {
@@ -64,10 +67,26 @@ class BannerTemplateController extends Controller
             ]);
         }
 
-        // We need to dispatch these jobs synchronous as the view, which we will show afterwards
+        // We need to dispatch these jobs synchronously as the view, which we will show afterwards
         // will otherwise show a not existing image as the jobs may have not been finished.
-        CloneOriginalTemplate::dispatchSync($banner_template->template, $banner_template->file_path_drawed_grid_text, true);
-        CloneOriginalTemplate::dispatchSync($banner_template->template, $banner_template->file_path_drawed_text);
+        try {
+            $grid_template_path = $banner_template->template->file_path_drawed_grid.'/'.$banner_template->template->filename;
+            if (! Storage::disk('public')->exists($grid_template_path)) {
+                DrawGridSystemOnTemplate::dispatchSync($banner_template->template);
+            }
+
+            CloneOriginalTemplate::dispatchSync($banner_template->template, $banner_template->file_path_drawed_grid_text, true);
+            CloneOriginalTemplate::dispatchSync($banner_template->template, $banner_template->file_path_drawed_text);
+        } catch (Throwable $exception) {
+            Storage::disk('public')->deleteDirectory($banner_template->file_path_drawed_grid_text);
+            Storage::disk('public')->deleteDirectory($banner_template->file_path_drawed_text);
+            $banner_template->delete();
+
+            return Redirect::route('banner.templates', ['banner_id' => $request->banner_id])->with([
+                'error' => 'banner-template-add-error',
+                'message' => "Failed to copy the template files: $exception",
+            ]);
+        }
 
         return Redirect::route('banner.template.configuration.edit', ['banner_template_id' => $banner_template->id])->with([
             'success' => 'banner-template-add-successful',
