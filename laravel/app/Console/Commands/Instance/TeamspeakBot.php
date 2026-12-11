@@ -582,6 +582,11 @@ class TeamspeakBot extends Command
             return false;
         }
 
+        // A connection may be accepted successfully and then be closed again
+        // immediately. Back off before every new session attempt so that this
+        // cannot turn into a tight reconnect loop.
+        $this->wait_before_reconnect();
+
         try {
             $this->virtualserver = $virtualserver_helper->get_virtualserver_connection(false);
             $cache_refreshed = $this->refresh_cached_data();
@@ -606,7 +611,6 @@ class TeamspeakBot extends Command
             }
 
             $this->message('WARNING', $reason);
-            $this->wait_before_reconnect();
 
             return false;
         }

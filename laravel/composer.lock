@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b03fc2a5ee2c086cc1af6708f1bdf67f",
+    "content-hash": "42f427e98065c05ce3e6a3b8552cc0d6",
     "packages": [
         {
             "name": "brick/math",
@@ -3003,16 +3003,16 @@
         },
         {
             "name": "planetteamspeak/ts3-php-framework",
-            "version": "2.0.2",
+            "version": "2.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/planetteamspeak/ts3phpframework.git",
-                "reference": "72718f67f34f74ec99fb85439424108619d3c132"
+                "reference": "74059a27052446ce9a890641e0a06c7cf90cb60c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/planetteamspeak/ts3phpframework/zipball/72718f67f34f74ec99fb85439424108619d3c132",
-                "reference": "72718f67f34f74ec99fb85439424108619d3c132",
+                "url": "https://api.github.com/repos/planetteamspeak/ts3phpframework/zipball/74059a27052446ce9a890641e0a06c7cf90cb60c",
+                "reference": "74059a27052446ce9a890641e0a06c7cf90cb60c",
                 "shasum": ""
             },
             "require": {
@@ -3065,9 +3065,9 @@
                 "docs": "https://docs.planetteamspeak.com/ts3/php/framework",
                 "email": "info@planetteamspeak.com",
                 "issues": "https://github.com/planetteamspeak/ts3phpframework/issues",
-                "source": "https://github.com/planetteamspeak/ts3phpframework/tree/2.0.2"
+                "source": "https://github.com/planetteamspeak/ts3phpframework/tree/2.0.3"
             },
-            "time": "2026-09-22T15:02:08+00:00"
+            "time": "2026-12-11T20:59:56+00:00"
         },
         {
             "name": "predis/predis",
