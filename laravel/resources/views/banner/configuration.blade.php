@@ -30,7 +30,7 @@
         <div class="col-lg-6">
             <p class="fs-5 m-0 mb-3 fw-bold">{{ __('views/banner/configuration.preview_with_grid_system') }}</p>
             <canvas class="live-preview img-fluid shadow-lg rounded"
-                data-image-src="{{ asset($banner_template->template->file_path_drawed_grid.'/'.$banner_template->template->filename) }}"
+                data-image-src="{{ asset($grid_template_path.'/'.$banner_template->template->filename) }}"
                 data-width="{{ $banner_template->template->width }}"
                 data-height="{{ $banner_template->template->height }}"
                 aria-label="{{ __('views/banner/configuration.preview_with_grid_system') }}"></canvas>

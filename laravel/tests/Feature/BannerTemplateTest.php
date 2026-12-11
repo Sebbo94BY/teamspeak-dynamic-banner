@@ -20,7 +20,7 @@ class BannerTemplateTest extends TestCase
 
     protected Banner $banner;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -55,6 +55,22 @@ class BannerTemplateTest extends TestCase
         $response->assertViewIs('banner.template');
         $response->assertViewHas('banner');
         $response->assertViewHas('templates');
+    }
+
+    /**
+     * Test that a missing rendered template does not break the template overview.
+     */
+    public function test_page_gets_displayed_when_a_rendered_template_is_missing(): void
+    {
+        BannerTemplate::factory()
+            ->for($this->banner)
+            ->for(Template::factory()->create())
+            ->create();
+
+        $response = $this->actingAs($this->user)->get(route('banner.templates', ['banner_id' => $this->banner->id]));
+
+        $response->assertStatus(200);
+        $response->assertViewIs('banner.template');
     }
 
     /**
@@ -106,6 +122,27 @@ class BannerTemplateTest extends TestCase
         $response->assertRedirectToRoute('banner.template.configuration.edit', ['banner_template_id' => BannerTemplate::latest('created_at')->first()->id]);
         $response->assertSessionHas('success');
         $this->assertEquals(1, count($this->banner->templates));
+    }
+
+    /**
+     * Test that a failed template copy does not leave an unusable banner template behind.
+     */
+    public function test_a_failed_template_copy_is_rolled_back(): void
+    {
+        $template = Template::factory()->create();
+
+        $response = $this->actingAs($this->user)->post(route('banner.add.template'), [
+            'name' => fake()->name(),
+            'banner_id' => $this->banner->id,
+            'template_id' => $template->id,
+        ]);
+
+        $response->assertRedirectToRoute('banner.templates', ['banner_id' => $this->banner->id]);
+        $response->assertSessionHas('error');
+        $this->assertDatabaseMissing('banner_templates', [
+            'banner_id' => $this->banner->id,
+            'template_id' => $template->id,
+        ]);
     }
 
     /**
