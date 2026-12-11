@@ -58,6 +58,12 @@ You can run all tests by running a composer script command:
 composer run phpunit-tests
 ```
 
+When using the provided Docker setup from the repository root, run the suite with the mounted source tree's permissions and the supported pure-PHP Redis client:
+
+```shell
+docker compose run --rm --user root -e REDIS_CLIENT=predis backend php artisan test
+```
+
 
 ## Code-Style
 
