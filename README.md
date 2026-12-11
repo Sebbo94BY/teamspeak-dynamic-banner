@@ -92,6 +92,16 @@ $ifset(%CLIENT_NICKNAME%, "Welcome, %CLIENT_NICKNAME%", "")
 ```
 
 
+## Banner render scope
+
+The template configuration page analyzes the variables used by a banner and displays its expected rendering scope:
+
+* Shared variables such as `CURRENT_*`, `VIRTUALSERVER_*`, `CONNECTION_*`, `SERVERGROUP_*`, and `TWITCH_*` can be shared between clients. Banners using these variables normally need to be refreshed about once per minute.
+* Client-specific variables such as `CLIENT_*` require a separate render for each request. Unknown variables are treated as client-specific for safety.
+
+Client-specific information is matched to a TeamSpeak client by its reported IP address. Clients behind the same NAT address therefore cannot be distinguished reliably; this is a limitation of the TeamSpeak banner request data.
+
+
 ## Supported Languages
 
 This project has multi-language support for the UI.
