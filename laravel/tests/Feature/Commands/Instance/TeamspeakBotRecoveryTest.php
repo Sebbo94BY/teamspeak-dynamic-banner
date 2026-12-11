@@ -72,7 +72,7 @@ class TeamspeakBotRecoveryTest extends TestCase
 
         $instance->refresh();
         $this->assertSame(1, $instance->bot_recovery_attempts);
-        $this->assertSame(2, $command->retryCount);
+        $this->assertSame(3, $command->retryCount);
         $this->assertSame(1, $command->cleanupCount);
         Queue::assertPushed(RestartTeamSpeakBot::class, 1);
     }

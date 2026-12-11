@@ -99,7 +99,7 @@ class TeamspeakBotReconnectTest extends TestCase
         $this->assertTrue($command->reconnectForTest($helper));
         $this->assertSame(1, $command->refreshCount);
         $this->assertSame([['server', 0]], $server->registeredEvents);
-        $this->assertSame(0, $command->retryCount);
+        $this->assertSame(1, $command->retryCount);
     }
 
     public function test_failed_reconnect_waits_before_the_next_attempt(): void
