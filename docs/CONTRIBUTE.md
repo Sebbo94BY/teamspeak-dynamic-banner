@@ -47,6 +47,18 @@ You should be also able to connect to the local TeamSpeak server test instance: 
 
 Get your Server Admin token using `docker compose logs teamspeak | grep "|token="`.
 
+The default Docker queue worker uses `queue:work` so that the system status page can monitor a persistent worker heartbeat. Restart the worker after changing PHP code:
+
+```shell
+docker compose restart queue
+```
+
+If the optional Matomo worker is running, restart it as well:
+
+```shell
+docker compose --profile matomo restart queue-matomo
+```
+
 
 ## Testing
 

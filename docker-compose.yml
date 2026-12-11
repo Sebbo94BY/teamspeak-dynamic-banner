@@ -1,5 +1,12 @@
 name: "dynamic-banner"
 
+x-laravel-environment: &laravel-environment
+  APP_DEBUG: "true"
+  LOG_DEPRECATIONS_CHANNEL: stack
+  LOG_LEVEL: debug
+  DB_HOST: database
+  REDIS_HOST: cache
+
 services:
   frontend:
     image: nginx:1.25.1
@@ -19,6 +26,7 @@ services:
       dockerfile: Dockerfile
     image: debian:bookworm-slim
     container_name: application-backend
+    environment: *laravel-environment
     depends_on:
       - database
       - cache
@@ -33,6 +41,7 @@ services:
       dockerfile: Dockerfile
     image: debian:bookworm-slim
     container_name: application-schedule
+    environment: *laravel-environment
     depends_on:
       - database
       - cache
@@ -48,6 +57,7 @@ services:
       dockerfile: Dockerfile
     image: debian:bookworm-slim
     container_name: application-queue
+    environment: *laravel-environment
     depends_on:
       - database
       - cache
@@ -55,7 +65,7 @@ services:
     working_dir: /var/www/
     volumes:
       - ./laravel/:/var/www
-    command: php artisan queue:listen --queue=default --timeout=10 --tries=1 --no-interaction -vvv
+    command: php artisan queue:work --queue=default --timeout=10 --tries=1 --sleep=3 --no-interaction -vvv
 
   queue-matomo:
     profiles:
@@ -65,6 +75,7 @@ services:
       dockerfile: Dockerfile
     image: debian:bookworm-slim
     container_name: application-queue-matomo
+    environment: *laravel-environment
     depends_on:
       - database
       - cache
@@ -72,7 +83,7 @@ services:
     working_dir: /var/www/
     volumes:
       - ./laravel/:/var/www
-    command: php artisan queue:listen --queue=matomo --timeout=10 --tries=1 --no-interaction -vvv
+    command: php artisan queue:work --queue=matomo --timeout=10 --tries=1 --sleep=3 --no-interaction -vvv
 
   cache:
     image: redis:7.0.12
