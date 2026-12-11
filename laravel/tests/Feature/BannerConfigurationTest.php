@@ -12,6 +12,7 @@ use App\Models\Template;
 use App\Models\TwitchStreamer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BannerConfigurationTest extends TestCase
@@ -62,6 +63,30 @@ class BannerConfigurationTest extends TestCase
         $response->assertViewIs('banner.configuration');
         $response->assertViewHas('banner_template');
         $response->assertViewHas('fonts');
+    }
+
+    /**
+     * Test that a missing grid preview is generated before the page is displayed.
+     */
+    public function test_page_generates_a_missing_grid_preview(): void
+    {
+        $template = $this->banner_template->template;
+        $source_path = $template->file_path_original.'/'.$template->filename;
+        $grid_path = $template->file_path_drawed_grid.'/'.$template->filename;
+        $image = imagecreatetruecolor($template->width, $template->height);
+
+        Storage::disk('public')->put($source_path, '');
+        imagepng($image, Storage::disk('public')->path($source_path));
+        imagedestroy($image);
+        Storage::disk('public')->delete($grid_path);
+
+        $response = $this->actingAs($this->user)->get(route('banner.template.configuration.edit', ['banner_template_id' => $this->banner_template->id]));
+
+        $response->assertStatus(200);
+        $response->assertViewHas('grid_template_path', $template->file_path_drawed_grid);
+        $this->assertTrue(Storage::disk('public')->exists($grid_path));
+
+        Storage::disk('public')->delete([$source_path, $grid_path]);
     }
 
     /**

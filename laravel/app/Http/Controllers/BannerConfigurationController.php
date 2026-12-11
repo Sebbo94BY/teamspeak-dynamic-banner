@@ -7,6 +7,7 @@ use App\Http\Controllers\Helpers\DrawTextOnTemplateController;
 use App\Http\Requests\BannerConfigurationDeleteRequest;
 use App\Http\Requests\BannerConfigurationEditRequest;
 use App\Http\Requests\BannerConfigurationUpsertRequest;
+use App\Jobs\DrawGridSystemOnTemplate;
 use App\Models\BannerConfiguration;
 use App\Models\BannerTemplate;
 use App\Models\Font;
@@ -19,9 +20,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Predis\PredisException;
 use RedisException;
+use Throwable;
 
 class BannerConfigurationController extends Controller
 {
@@ -31,10 +34,12 @@ class BannerConfigurationController extends Controller
     public function edit(BannerConfigurationEditRequest $request): View|RedirectResponse
     {
         $banner_template = BannerTemplate::find($request->banner_template_id);
+        $grid_template_path = $this->ensureGridPreview($banner_template);
         $banner_variable_helper = new BannerVariableController(null);
 
         return view('banner.configuration')->with([
             'banner_template' => $banner_template,
+            'grid_template_path' => $grid_template_path,
             'fonts' => Font::all(),
             'instance' => $banner_template->banner->instance,
             'twitch_api' => TwitchApi::first(),
@@ -42,6 +47,37 @@ class BannerConfigurationController extends Controller
             'twitch_streamer_variables' => $banner_variable_helper->get_twitch_streamer_information_from_database($banner_template->twitch_streamer),
             'preview_variables' => $this->getPreviewVariables($banner_template, $request->ip()),
         ]);
+    }
+
+    /**
+     * Ensure that the configuration preview has a grid image available.
+     *
+     * @return string The directory containing the image to use for the grid preview.
+     */
+    private function ensureGridPreview(BannerTemplate $banner_template): string
+    {
+        $template = $banner_template->template;
+        $grid_template_path = $template->file_path_drawed_grid.'/'.$template->filename;
+
+        if (Storage::disk('public')->exists($grid_template_path)) {
+            return $template->file_path_drawed_grid;
+        }
+
+        $original_template_path = $template->file_path_original.'/'.$template->filename;
+
+        if (! Storage::disk('public')->exists($original_template_path)) {
+            return $template->file_path_original;
+        }
+
+        try {
+            DrawGridSystemOnTemplate::dispatchSync($template);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        return Storage::disk('public')->exists($grid_template_path)
+            ? $template->file_path_drawed_grid
+            : $template->file_path_original;
     }
 
     /**
